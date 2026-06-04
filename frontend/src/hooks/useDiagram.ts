@@ -11,6 +11,7 @@ import { applyDagreLayout } from '@/lib/layout/dagre';
 import { schemaToFlow } from '@/lib/transformers/schemaToFlow';
 import type { DiagramSchema } from '@/types/schema';
 import type { FlowEdge, FlowNode } from '@/types/flow';
+import { applyNodeChanges, applyEdgeChanges, type NodeChange, type EdgeChange } from '@xyflow/react';
 
 // The three states of the app
 export type AppState = 'welcome' | 'loading' | 'canvas';
@@ -18,6 +19,7 @@ export type AppState = 'welcome' | 'loading' | 'canvas';
 interface DiagramHookState {
   appState: AppState;
   inputText: string;
+  diagramType: string;
   schema: DiagramSchema | null;
   flowNodes: FlowNode[];
   flowEdges: FlowEdge[];
@@ -29,6 +31,7 @@ export function useDiagram() {
   const [state, setState] = useState<DiagramHookState>({
     appState: 'welcome',
     inputText: '',
+    diagramType: 'auto',
     schema: null,
     flowNodes: [],
     flowEdges: [],
@@ -41,6 +44,11 @@ export function useDiagram() {
     setState((prev) => ({ ...prev, inputText: text }));
   }, []);
 
+  // Update selected diagram type
+  const setDiagramType = useCallback((type: string) => {
+    setState((prev) => ({ ...prev, diagramType: type }));
+  }, []);
+
   // Select a node when clicked on the canvas
   const selectNode = useCallback((node: FlowNode | null) => {
     setState((prev) => ({ ...prev, selectedNode: node }));
@@ -51,6 +59,7 @@ export function useDiagram() {
     setState({
       appState: 'welcome',
       inputText: '',
+      diagramType: 'auto',
       schema: null,
       flowNodes: [],
       flowEdges: [],
@@ -59,9 +68,34 @@ export function useDiagram() {
     });
   }, []);
 
+  // Handle node dragging/selection natively
+  const onNodesChange = useCallback((changes: NodeChange[]) => {
+    setState((prev) => ({
+      ...prev,
+      flowNodes: applyNodeChanges(changes, prev.flowNodes) as FlowNode[],
+    }));
+  }, []);
+
+  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
+    setState((prev) => ({
+      ...prev,
+      flowEdges: applyEdgeChanges(changes, prev.flowEdges) as FlowEdge[],
+    }));
+  }, []);
+
+  // Load an entire project from JSON
+  const loadProject = useCallback((projectState: any) => {
+    setState({
+      ...projectState,
+      appState: 'canvas', // Jump straight to canvas
+    });
+  }, []);
+
   // Main action: submit text → call API → transform → layout → show canvas
-  const analyze = useCallback(async (text: string) => {
+  const analyze = useCallback(async (text: string, type?: string) => {
     if (!text.trim()) return;
+
+    const finalType = type ?? state.diagramType;
 
     // Transition to loading state
     setState((prev) => ({
@@ -69,11 +103,12 @@ export function useDiagram() {
       appState: 'loading',
       error: null,
       inputText: text,
+      diagramType: finalType,
     }));
 
     try {
       // Stage 1: Call the backend AI pipeline
-      const schema = await analyzeText(text);
+      const schema = await analyzeText(text, finalType);
 
       // Stage 2: Transform schema → React Flow nodes & edges
       const { nodes, edges } = schemaToFlow(schema);
@@ -103,13 +138,18 @@ export function useDiagram() {
         error: message,
       }));
     }
-  }, []);
+  }, [state.diagramType]);
 
   return {
     ...state,
+    rawState: state,
     setInputText,
+    setDiagramType,
     selectNode,
     analyze,
     reset,
+    onNodesChange,
+    onEdgesChange,
+    loadProject,
   };
 }

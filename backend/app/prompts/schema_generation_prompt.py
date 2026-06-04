@@ -41,13 +41,40 @@ FEW_SHOT_EXAMPLE = """{
 }"""
 
 
+from typing import Optional
+
+
 def build_schema_generation_prompt(
     extracted_knowledge: str,
     category: str,
+    forced_diagram_type: Optional[str] = None,
 ) -> str:
     """
     Build the schema generation prompt for Stage 3.
     """
+    if forced_diagram_type:
+        selection_instruction = f"""VISUALIZATION SELECTION
+
+The user has explicitly selected: {forced_diagram_type}.
+Set diagramType to exactly "{forced_diagram_type}".
+Structure the nodes and edges to match this type of diagram."""
+    else:
+        selection_instruction = """VISUALIZATION SELECTION
+
+theory
+→ mind_map
+
+study_notes
+→ mind_map
+
+process
+→ flowchart
+
+project_features
+→ architecture
+
+Set diagramType accordingly."""
+
     return f"""You are a Knowledge Visualization Engine.
 
 Your task is to convert structured knowledge into the Universal Diagram Schema.
@@ -70,21 +97,7 @@ EXTRACTED KNOWLEDGE:
 
 ---
 
-VISUALIZATION SELECTION
-
-theory
-→ mind_map
-
-study_notes
-→ mind_map
-
-process
-→ flowchart
-
-project_features
-→ architecture
-
-Set diagramType accordingly.
+{selection_instruction}
 
 ---
 

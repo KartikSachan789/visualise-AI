@@ -40,7 +40,7 @@ async def analyze(request: AnalyzeRequest) -> DiagramSchema:
     logger.info("POST /analyze — input length: %d chars", len(request.text))
 
     try:
-        schema = pipeline.run(request.text)
+        schema = pipeline.run(request.text, request.diagram_type)
         return schema
 
     except RuntimeError as exc:

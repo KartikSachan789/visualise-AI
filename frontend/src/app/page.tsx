@@ -15,21 +15,52 @@ import { LoadingScreen } from '@/components/loading/LoadingScreen';
 import { NodeDetailsPanel } from '@/components/panels/NodeDetailsPanel';
 import { useDiagram } from '@/hooks/useDiagram';
 import type { FlowNode } from '@/types/flow';
+import { downloadHtml, downloadPng, downloadJpeg, downloadProjectJson } from '@/lib/utils/export';
 
 export default function Page() {
   const {
     appState,
     inputText,
+    diagramType,
     schema,
     flowNodes,
     flowEdges,
     selectedNode,
     error,
     setInputText,
+    setDiagramType,
     selectNode,
     analyze,
     reset,
+    onNodesChange,
+    onEdgesChange,
+    loadProject,
+    rawState,
   } = useDiagram();
+
+  const handleDownloadHtml = () => {
+    if (schema?.title) {
+      downloadHtml(schema.title);
+    }
+  };
+
+  const handleDownloadPng = () => {
+    if (schema?.title) {
+      downloadPng(schema.title);
+    }
+  };
+
+  const handleDownloadJpeg = () => {
+    if (schema?.title) {
+      downloadJpeg(schema.title);
+    }
+  };
+
+  const handleDownloadJson = () => {
+    if (schema?.title) {
+      downloadProjectJson(schema.title, rawState);
+    }
+  };
 
   // ── LOADING SCREEN ──────────────────────────────────────────────────────────
   if (appState === 'loading') {
@@ -51,6 +82,9 @@ export default function Page() {
             onChange={setInputText}
             onSubmit={analyze}
             error={error}
+            diagramType={diagramType}
+            onDiagramTypeChange={setDiagramType}
+            onOpenProject={loadProject}
           />
         </main>
       </div>
@@ -68,7 +102,14 @@ export default function Page() {
           background: 'radial-gradient(ellipse at top, #1c1b1b 0%, #131313 60%)',
         }}
       >
-        <Header title={schema?.title ?? 'Diagram'} onReset={reset} />
+        <Header
+          title={schema?.title ?? 'Diagram'}
+          onReset={reset}
+          onDownloadHtml={handleDownloadHtml}
+          onDownloadPng={handleDownloadPng}
+          onDownloadJpeg={handleDownloadJpeg}
+          onDownloadJson={handleDownloadJson}
+        />
 
         <div className="flex-1 flex overflow-hidden">
           {/* React Flow canvas — must be wrapped in ReactFlowProvider */}
@@ -77,6 +118,8 @@ export default function Page() {
               <DiagramRenderer
                 nodes={flowNodes}
                 edges={flowEdges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
                 onNodeClick={(node: FlowNode) => selectNode(node)}
                 onPaneClick={() => selectNode(null)}
               />

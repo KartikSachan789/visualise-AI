@@ -10,6 +10,8 @@ import {
   ReactFlow,
   useReactFlow,
   type NodeTypes,
+  type OnNodesChange,
+  type OnEdgesChange,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { useCallback, useEffect } from 'react';
@@ -41,11 +43,13 @@ const NODE_TYPES: NodeTypes = {
 interface DiagramRendererProps {
   nodes: FlowNode[];
   edges: FlowEdge[];
+  onNodesChange: OnNodesChange<FlowNode>;
+  onEdgesChange: OnEdgesChange<FlowEdge>;
   onNodeClick: (node: FlowNode) => void;
   onPaneClick: () => void;
 }
 
-function FlowCanvas({ nodes, edges, onNodeClick, onPaneClick }: DiagramRendererProps) {
+function FlowCanvas({ nodes, edges, onNodesChange, onEdgesChange, onNodeClick, onPaneClick }: DiagramRendererProps) {
   const { fitView } = useReactFlow();
 
   // Auto-fit the view whenever the diagram nodes change
@@ -66,6 +70,8 @@ function FlowCanvas({ nodes, edges, onNodeClick, onPaneClick }: DiagramRendererP
       nodes={nodes}
       edges={edges}
       nodeTypes={NODE_TYPES}
+      onNodesChange={onNodesChange}
+      onEdgesChange={onEdgesChange}
       onNodeClick={handleNodeClick}
       onPaneClick={onPaneClick}
       fitView

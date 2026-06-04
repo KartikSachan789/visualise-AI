@@ -66,7 +66,7 @@ def _extract_knowledge(text: str, category: str) -> str:
 # Stage 3 — Schema Generation
 # ---------------------------------------------------------------------------
 
-def _generate_schema(extracted_knowledge: str, category: str) -> DiagramSchema:
+def _generate_schema(extracted_knowledge: str, category: str, forced_diagram_type: str | None = None) -> DiagramSchema:
     """
     Stage 3: Convert extracted knowledge into the Universal Diagram Schema.
 
@@ -76,7 +76,7 @@ def _generate_schema(extracted_knowledge: str, category: str) -> DiagramSchema:
     """
     from app.config import settings
 
-    prompt = build_schema_generation_prompt(extracted_knowledge, category)
+    prompt = build_schema_generation_prompt(extracted_knowledge, category, forced_diagram_type)
     retry_hint = build_retry_hint()
     last_error: Exception | None = None
 
@@ -112,25 +112,34 @@ def _generate_schema(extracted_knowledge: str, category: str) -> DiagramSchema:
 # Public entry point
 # ---------------------------------------------------------------------------
 
-def run(text: str) -> DiagramSchema:
+def run(text: str, diagram_type: str | None = None) -> DiagramSchema:
     """
     Run the full 3-stage pipeline on user text.
 
     Stages:
-      1. Classify content type (LLM)
+      1. Classify content type (LLM) — skipped if diagram_type is provided
       2. Extract knowledge concepts (LLM)
       3. Generate + validate schema (LLM + Pydantic)
     """
-    logger.info("Pipeline started. Input length: %d chars.", len(text))
+    logger.info("Pipeline started. Input length: %d chars. diagram_type: %s", len(text), diagram_type)
 
-    # Stage 1 — Classification
-    category = _classify(text)
+    # Stage 1 — Classification (or manual mapping)
+    if diagram_type:
+        category_map = {
+            "mind_map": "theory",
+            "flowchart": "process",
+            "architecture": "project_features"
+        }
+        category = category_map.get(diagram_type, "theory")
+        logger.info("Forced diagram_type mapped to category: %s", category)
+    else:
+        category = _classify(text)
 
     # Stage 2 — Knowledge Extraction
     extracted_knowledge = _extract_knowledge(text, category)
 
     # Stage 3 — Schema generation and validation
-    schema = _generate_schema(extracted_knowledge, category)
+    schema = _generate_schema(extracted_knowledge, category, diagram_type)
 
     logger.info("Pipeline completed. Diagram: %s, Nodes: %d, Edges: %d",
                 schema.diagramType, len(schema.nodes), len(schema.edges))

@@ -21,11 +21,14 @@ export class ApiError extends Error {
  * Send user text to the backend AI pipeline and receive a diagram schema.
  * Throws ApiError on non-200 responses with a human-readable message.
  */
-export async function analyzeText(text: string): Promise<DiagramSchema> {
+export async function analyzeText(text: string, diagramType?: string): Promise<DiagramSchema> {
   const response = await fetch(`${API_BASE}/api/v1/analyze`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({
+      text,
+      diagram_type: diagramType === 'auto' ? undefined : diagramType,
+    }),
   });
 
   if (!response.ok) {
